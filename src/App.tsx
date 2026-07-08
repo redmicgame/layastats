@@ -4,7 +4,7 @@ import { Search, Loader2, Play, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import clsx from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { toPng, toJpeg } from 'html-to-image';
+import domtoimage from 'dom-to-image-more';
 
 export function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(clsx(inputs));
@@ -73,8 +73,6 @@ export default function App() {
     }
   };
 
-  const [base64Images, setBase64Images] = useState<{ main?: string, artist?: string }>({});
-
   useEffect(() => {
     if (data?.image) {
       const img = new Image();
@@ -90,32 +88,6 @@ export default function App() {
             setBgColor('#a6a6a6');
           });
       };
-
-      // Load base64 images for reliable html-to-image rendering
-      const fetchBase64 = async () => {
-        try {
-          const res = await fetch(`/api/image?url=${encodeURIComponent(data.image)}`);
-          const blob = await res.blob();
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            setBase64Images(prev => ({ ...prev, main: reader.result as string }));
-          };
-          reader.readAsDataURL(blob);
-
-          if (data.artistImage) {
-            const resArtist = await fetch(`/api/image?url=${encodeURIComponent(data.artistImage)}`);
-            const blobArtist = await resArtist.blob();
-            const readerArtist = new FileReader();
-            readerArtist.onloadend = () => {
-              setBase64Images(prev => ({ ...prev, artist: readerArtist.result as string }));
-            };
-            readerArtist.readAsDataURL(blobArtist);
-          }
-        } catch (e) {
-          console.error("Failed to load base64 images", e);
-        }
-      };
-      fetchBase64();
     }
   }, [data?.image, data?.artistImage]);
 
@@ -128,10 +100,19 @@ export default function App() {
     if (!captureRef.current) return;
     try {
       let dataUrl;
+      const options = {
+        scale: 2,
+        cacheBust: true,
+        style: {
+          transform: 'scale(1)',
+          transformOrigin: 'top left',
+        }
+      };
+
       if (format === 'jpg') {
-        dataUrl = await toJpeg(captureRef.current, { cacheBust: true, pixelRatio: 2, quality: 0.95 });
+        dataUrl = await domtoimage.toJpeg(captureRef.current, { ...options, quality: 0.95 });
       } else {
-        dataUrl = await toPng(captureRef.current, { cacheBust: true, pixelRatio: 2 });
+        dataUrl = await domtoimage.toPng(captureRef.current, options);
       }
         
       const link = document.createElement('a');
@@ -254,7 +235,7 @@ export default function App() {
                     <div className="flex flex-col pt-16">
                       <div className="flex px-12 mb-10 items-center gap-8">
                         <img 
-                          src={base64Images.main || `/api/image?url=${encodeURIComponent(data.image)}`} 
+                          src={`/api/image?url=${encodeURIComponent(data.image)}`} 
                           alt={data.title} 
                           crossOrigin="anonymous"
                           className="w-56 h-56 rounded-sm object-cover shadow-xl"
@@ -265,9 +246,9 @@ export default function App() {
                           <div className="flex items-center gap-2 text-2xl font-medium text-white/90">
                             <div className="w-8 h-8 rounded-full bg-black/20 overflow-hidden flex items-center justify-center mr-1 shadow-sm">
                                {data.artistImage ? (
-                                 <img src={base64Images.artist || `/api/image?url=${encodeURIComponent(data.artistImage)}`} crossOrigin="anonymous" className="w-full h-full object-cover" />
+                                 <img src={`/api/image?url=${encodeURIComponent(data.artistImage)}`} crossOrigin="anonymous" className="w-full h-full object-cover" />
                                ) : (
-                                 <img src={base64Images.main || `/api/image?url=${encodeURIComponent(data.image)}`} crossOrigin="anonymous" className="w-full h-full object-cover scale-150 blur-sm" />
+                                 <img src={`/api/image?url=${encodeURIComponent(data.image)}`} crossOrigin="anonymous" className="w-full h-full object-cover scale-150 blur-sm" />
                                )}
                             </div>
                             <span>{data.artist}</span>
@@ -325,7 +306,7 @@ export default function App() {
                       {/* Left: Image */}
                       <div className="w-[400px] h-full shrink-0 relative bg-black/10">
                         <img 
-                          src={base64Images.main || `/api/image?url=${encodeURIComponent(data.image)}`} 
+                          src={`/api/image?url=${encodeURIComponent(data.image)}`} 
                           alt={data.title} 
                           crossOrigin="anonymous"
                           className="w-full h-full object-cover"
