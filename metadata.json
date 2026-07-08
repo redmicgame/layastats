@@ -1,0 +1,6 @@
+{
+  "name": "LayaStats",
+  "description": "View real-time Spotify stats for tracks and albums, synchronized with Kworb's daily stream charts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
